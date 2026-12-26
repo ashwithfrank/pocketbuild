@@ -50,9 +50,9 @@ class _LoginState extends State<LoginScreen> {
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(28), children: [
             const SizedBox(height: 56),
-            const Align(
+            Align(
                 alignment: Alignment.centerLeft,
-                child: Icon(Icons.rocket_launch_rounded, size: 56, color: amber)),
+                child: Image.asset('assets/logo.png', width: 88)),
             const SizedBox(height: 24),
             const Text('Ship Flutter apps from your pocket', style: big),
             const SizedBox(height: 12),

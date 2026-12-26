@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'github.dart';
 import 'screens.dart';
+import 'splash.dart';
 
 const ink = Color(0xFF101A33), panel = Color(0xFF1A2747), sky = Color(0xFF6FD3FF);
 const amber = Color(0xFFFFC857), mint = Color(0xFF63E6A8), coral = Color(0xFFFF7A7A);
@@ -35,6 +36,6 @@ Future<void> main() async {
             borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))),
       ),
     ),
-    home: gh.token == null ? LoginScreen(gh) : ReposScreen(gh),
+    home: SplashScreen(gh.token == null ? LoginScreen(gh) : ReposScreen(gh)),
   ));
 }
