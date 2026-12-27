@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'anim.dart';
 
 const _store = FlutterSecureStorage();
 final themeMode = ValueNotifier(ThemeMode.system);
@@ -32,7 +33,7 @@ class Brutal extends StatelessWidget {
   final Widget child;
   final EdgeInsets margin;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Press(child: Container(
         margin: margin,
         decoration: BoxDecoration(
           color: panel,
@@ -45,7 +46,7 @@ class Brutal extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             borderRadius: BorderRadius.circular(6),
             child: child),
-      );
+      ));
 }
 
 ThemeData appTheme() {
@@ -61,7 +62,10 @@ ThemeData appTheme() {
         .copyWith(surface: ink, onSurface: fg, primary: sky, onPrimary: ink, error: coral),
     scaffoldBackgroundColor: ink,
     appBarTheme: AppBarTheme(
-        backgroundColor: ink, scrolledUnderElevation: 0, shape: Border(bottom: side)),
+        backgroundColor: ink,
+        scrolledUnderElevation: 0,
+        shape: Border(bottom: side),
+        titleTextStyle: TextStyle(color: fg, fontSize: 22, fontWeight: FontWeight.w900)),
     filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
             backgroundColor: pop,

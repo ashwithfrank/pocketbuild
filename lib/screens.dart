@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'files.dart';
 import 'github.dart';
+import 'anim.dart';
 import 'main.dart';
 import 'shell.dart';
 
@@ -156,8 +157,10 @@ class _ReposState extends State<ReposScreen> {
                   child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
                     if (error != null) Text('$error\nPull down to retry.', style: soft),
                     if (repos != null && list.isEmpty) Text('No repos found.', style: soft),
-                    for (final r in list)
-                      Brutal(
+                    for (final (i, r) in list.indexed)
+                      Appear(
+                        index: i,
+                        child: Brutal(
                         child: ListTile(
                           leading: Icon(r['private'] ? Icons.lock : Icons.folder, color: sky),
                           title: Text(r['name'], style: TextStyle(fontWeight: FontWeight.w800)),
@@ -166,7 +169,7 @@ class _ReposState extends State<ReposScreen> {
                               style: soft),
                           onTap: () => openRepo(r),
                         ),
-                      ),
+                      )),
                   ]),
                 ),
         ),

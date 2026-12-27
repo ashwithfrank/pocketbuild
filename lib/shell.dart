@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'downloads.dart';
 import 'github.dart';
 import 'screens.dart';
+import 'update.dart';
 import 'settings.dart';
 
 class Shell extends StatefulWidget {
@@ -13,6 +14,13 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => checkUpdate(context));
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: tab == 0,
@@ -20,7 +28,12 @@ class _ShellState extends State<Shell> {
           if (!popped) setState(() => tab = 0);
         },
         child: Scaffold(
-          body: [ReposScreen(widget.gh), DownloadsScreen(), SettingsScreen(widget.gh)][tab],
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: KeyedSubtree(
+                key: ValueKey(tab),
+                child: [ReposScreen(widget.gh), DownloadsScreen(), SettingsScreen(widget.gh)][tab]),
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: tab,
             onDestinationSelected: (i) => setState(() => tab = i),

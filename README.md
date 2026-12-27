@@ -2,7 +2,7 @@
 
 Edit and build Flutter apps from your Android phone. Builds run on GitHub Actions in your own account, so the phone needs no Flutter SDK.
 
-**Current version:** 1.4.0
+**Current version:** 1.5.0
 
 ## Features
 - Sign in with GitHub (device flow) and browse your repos
@@ -36,6 +36,13 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 
 **Windows:** if Kotlin fails with "Could not close incremental caches", add `kotlin.incremental=false` to `android/gradle.properties`.
 
+## Publishing an update
+The app checks the latest release of `ashwithfrank/pocketbuild`. To use another repo, add `"UPDATE_REPO": "owner/name"` to `env.json`. The repo must be public.
+
+1. Raise the version in `pubspec.yaml` and `appVersion` in `lib/update.dart`.
+2. Build with `--release` and publish a GitHub release tagged like `v1.5.0`, with the APK attached.
+3. Sign every release with the same key, or Android will refuse to update.
+
 ## Using it
 1. Pick a repo that has `pubspec.yaml` at its root.
 2. Edit files, then tap **Commit** to push all drafts to the default branch. Long-press an item to rename or delete it.
@@ -50,6 +57,7 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 - New project names use lowercase letters, numbers and underscores.
 
 ## Releases
+- **1.5.0:** update checker, redesigned settings, bold titles, animations
 - **1.4.0:** neo-brutalist UI, light/dark/system themes, bottom sheets, icon actions, saved repo list
 - **1.3.0:** file management, new projects, commit all, media viewer, scroll fix
 - **1.2.0:** code editor, bottom navigation, Downloads, Settings and About
