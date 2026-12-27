@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'build.dart';
 import 'github.dart';
 import 'main.dart';
+import 'shell.dart';
 
 void open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 void go(BuildContext c, Widget w) =>
@@ -32,7 +33,7 @@ class _LoginState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() => code = d['user_code']);
       await widget.gh.finishLogin(d, () => mounted);
-      if (mounted) go(context, ReposScreen(widget.gh));
+      if (mounted) go(context, Shell(widget.gh));
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -99,16 +100,9 @@ class _ReposState extends State<ReposScreen> {
   late Future<List> repos = widget.gh.repos();
   String query = '';
 
-  Future<void> signOut() async {
-    await widget.gh.signOut();
-    if (mounted) go(context, LoginScreen(widget.gh));
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Your repos'), actions: [
-          IconButton(onPressed: signOut, icon: const Icon(Icons.logout), tooltip: 'Sign out'),
-        ]),
+        appBar: AppBar(title: const Text('Projects')),
         body: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -148,7 +142,9 @@ class _ReposState extends State<ReposScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           leading: const Icon(Icons.folder_rounded, color: sky),
                           title: Text(r['name']),
-                          subtitle: Text(r['private'] ? 'Private' : 'Public', style: soft),
+                          subtitle: Text(
+                              '${r['private'] ? 'Private' : 'Public'} · ${r['language'] ?? 'Other'} · ${'${r['updated_at']}'.split('T').first}',
+                              style: soft),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.push(context,
                               MaterialPageRoute(builder: (_) => BuildScreen(widget.gh, r))),

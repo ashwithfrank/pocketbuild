@@ -1,26 +1,48 @@
-# PocketBuild v1.1.0
+# PocketBuild
+
+Edit and build Flutter apps from your Android phone. Builds run on GitHub Actions in your own account, so the phone needs no Flutter SDK.
+
+**Current version:** 1.2.0
+
+## Features
+- Sign in with GitHub (device flow) and browse your repos
+- Code editor: file browser, Dart highlighting, undo and redo, symbol keys, auto-saved drafts, commit and push
+- One-tap debug APK builds with live progress
+- Build history, logs, download progress and re-download
+- Downloads, Settings and About screens
 
 ## Setup
-1. GitHub > Settings > Developer settings > OAuth Apps > New. Any homepage and callback URL.
-   Tick **Enable Device Flow** and copy the Client ID.
-2. Create the project, then copy the zip contents over it (replace files):
+1. GitHub > Settings > Developer settings > OAuth Apps > New OAuth App. Tick **Enable Device Flow** and copy the Client ID. No client secret is needed.
+2. For a fresh clone without an `android` folder or its Gradle files, run:
 
-       flutter create --org com.aos --platforms android pocketbuild
+       flutter create --org com.aos --platforms android --project-name pocketbuild .
 
-3. Run:
+   Then run `git status` and restore any project files it replaced.
+3. Create `env.json` in the project root and add it to `.gitignore`:
 
-       cd pocketbuild
+       { "GITHUB_CLIENT_ID": "your_id" }
+
+4. Run or build:
+
        flutter pub get
-       flutter run --dart-define=GITHUB_CLIENT_ID=your_id
+       flutter run --dart-define-from-file=env.json
+       flutter build apk --release --dart-define-from-file=env.json
 
-   Release APK: `flutter build apk --release --dart-define=GITHUB_CLIENT_ID=your_id`
+**Windows:** if Kotlin fails with "Could not close incremental caches", add `kotlin.incremental=false` to `android/gradle.properties`.
 
-## Test
-Use a public repo with pubspec.yaml at its root. The first build adds
-`.github/workflows/pocketbuild.yml` to the default branch.
-Allow "install unknown apps" when Android asks.
+## Using it
+1. Pick a repo that has `pubspec.yaml` at its root.
+2. **Edit code**, then tap the cloud icon to commit to the default branch.
+3. Tap **Build APK**, then download it from History.
 
-## Known limits
-- Builds are debug APKs. If Android says the signature conflicts, uninstall the old app first.
-- New builds keep their APK on GitHub for 5 days.
-- An existing workflow is only changed to raise the old 1-day APK retention.
+## Good to know
+- The first build adds `.github/workflows/pocketbuild.yml` to the default branch.
+- The app requests `repo` and `workflow` access, which covers all your repos.
+- APKs stay on GitHub for 5 days. Private repos use your Actions minutes and storage.
+- Built APKs are debug builds. On a signature conflict, uninstall the older app first (this erases its data).
+- The editor changes existing files only. It cannot yet create, rename or delete them.
+
+## Releases
+- **1.2.0:** code editor, bottom navigation, Downloads, Settings and About
+- **1.1.0:** history, logs, download progress, leave warning, new icon
+- **1.0.0:** sign in, build, download and install

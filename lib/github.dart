@@ -123,6 +123,39 @@ class GitHub {
     return data;
   }
 
+  Future<Map> user() async => await _api('GET', '/user');
+
+  String _enc(String path) => path.split('/').map(Uri.encodeComponent).join('/');
+
+  Future<List> tree(String repo, String branch) async {
+    final d = await _api(
+        'GET', '/repos/$repo/git/trees/${Uri.encodeComponent(branch)}?recursive=1');
+    return (d['tree'] as List).where((e) => e['type'] == 'blob').toList();
+  }
+
+  Future<(String, String)> readFile(String repo, String path, String branch) async {
+    final f = await _api('GET',
+        '/repos/$repo/contents/${_enc(path)}?ref=${Uri.encodeQueryComponent(branch)}');
+    if (f['encoding'] != 'base64') throw ApiError(0, 'This file is too large to edit.');
+    try {
+      final text = utf8.decode(base64Decode((f['content'] as String).replaceAll('\n', '')));
+      return (text, f['sha'] as String);
+    } on FormatException {
+      throw ApiError(0, 'This is not a text file.');
+    }
+  }
+
+  Future<String> commit(String repo, String path, String branch, String text, String sha,
+      String message) async {
+    final d = await _api('PUT', '/repos/$repo/contents/${_enc(path)}', {
+      'message': message,
+      'content': base64Encode(utf8.encode(text)),
+      'sha': sha,
+      'branch': branch,
+    });
+    return d['content']['sha'];
+  }
+
   Future<List> repos() async =>
       await _api('GET', '/user/repos?sort=updated&per_page=100');
 
@@ -233,6 +266,7 @@ class GitHub {
       final part = File('${file.path}.part');
       await part.writeAsBytes(apk.content as List<int>);
       await part.rename(file.path);
+      await File('${file.path}.txt').writeAsString(repo);
     } finally {
       await sink.close();
       if (await zip.exists()) await zip.delete();

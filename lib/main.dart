@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'github.dart';
 import 'screens.dart';
+import 'settings.dart';
+import 'shell.dart';
 import 'splash.dart';
 
 const ink = Color(0xFF101A33), panel = Color(0xFF1A2747), sky = Color(0xFF6FD3FF);
@@ -12,6 +14,7 @@ Future<void> main() async {
   final gh = GitHub();
   try {
     await gh.load();
+    await loadFontSize();
   } catch (_) {}
   runApp(MaterialApp(
     title: 'PocketBuild',
@@ -29,6 +32,8 @@ Future<void> main() async {
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
+      navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: panel, indicatorColor: Color(0xFF2C4673)),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: panel,
@@ -36,6 +41,6 @@ Future<void> main() async {
             borderSide: BorderSide.none, borderRadius: BorderRadius.all(Radius.circular(14))),
       ),
     ),
-    home: SplashScreen(gh.token == null ? LoginScreen(gh) : ReposScreen(gh)),
+    home: SplashScreen(gh.token == null ? LoginScreen(gh) : Shell(gh)),
   ));
 }

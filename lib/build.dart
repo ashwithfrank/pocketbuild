@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
+import 'editor.dart';
 import 'github.dart';
 import 'logs.dart';
 import 'main.dart';
@@ -239,7 +240,17 @@ class _BuildState extends State<BuildScreen> {
           body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
             Text(widget.repo['name'], style: big),
             Text('Debug APK from ${widget.repo['default_branch']}', style: soft),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => FilesScreen(
+                            widget.gh, name, widget.repo['default_branch']))),
+                icon: const Icon(Icons.code),
+                label: const Text('Edit code')),
+            const SizedBox(height: 16),
             if (step >= 0)
               Container(
                 margin: const EdgeInsets.only(bottom: 16),
