@@ -2,7 +2,7 @@
 
 Edit and build Flutter apps from your Android phone. Builds run on GitHub Actions in your own account, so the phone needs no Flutter SDK.
 
-**Current version:** 1.2.0
+**Current version:** 1.3.0
 
 ## Features
 - Sign in with GitHub (device flow) and browse your repos
@@ -10,6 +10,10 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 - One-tap debug APK builds with live progress
 - Build history, logs, download progress and re-download
 - Downloads, Settings and About screens
+- New project from a starter template
+- Add, rename and delete files and folders
+- Commit all drafts at once
+- In-app viewer for images, video and audio
 
 ## Setup
 1. GitHub > Settings > Developer settings > OAuth Apps > New OAuth App. Tick **Enable Device Flow** and copy the Client ID. No client secret is needed.
@@ -32,17 +36,19 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 
 ## Using it
 1. Pick a repo that has `pubspec.yaml` at its root.
-2. **Edit code**, then tap the cloud icon to commit to the default branch.
-3. Tap **Build APK**, then download it from History.
+2. Edit files, then tap **Commit** to push all drafts to the default branch. Long-press an item to rename or delete it.
+3. Tap **Build**, then **Build APK**, and download it from History.
 
 ## Good to know
 - The first build adds `.github/workflows/pocketbuild.yml` to the default branch.
 - The app requests `repo` and `workflow` access, which covers all your repos.
 - APKs stay on GitHub for 5 days. Private repos use your Actions minutes and storage.
 - Built APKs are debug builds. On a signature conflict, uninstall the older app first (this erases its data).
-- The editor changes existing files only. It cannot yet create, rename or delete them.
+- Creating, renaming and deleting commit immediately. Git keeps empty folders only through a `.gitkeep` file.
+- New project names use lowercase letters, numbers and underscores.
 
 ## Releases
+- **1.3.0:** file management, new projects, commit all, media viewer, scroll fix
 - **1.2.0:** code editor, bottom navigation, Downloads, Settings and About
 - **1.1.0:** history, logs, download progress, leave warning, new icon
 - **1.0.0:** sign in, build, download and install

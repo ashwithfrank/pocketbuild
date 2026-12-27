@@ -97,7 +97,7 @@ class AboutScreen extends StatelessWidget {
         body: ListView(padding: const EdgeInsets.all(28), children: [
           Center(child: Image.asset('assets/logo.png', width: 120)),
           const Text('PocketBuild', textAlign: TextAlign.center, style: big),
-          const Text('Version 1.2.0', textAlign: TextAlign.center, style: soft),
+          const Text('Version 1.3.0', textAlign: TextAlign.center, style: soft),
           const SizedBox(height: 24),
           const Text(
               'Edit and build Flutter apps from your phone. Builds run in your own GitHub Actions.\n\nPocketBuild has no server of its own. Your sign-in token is kept in secure storage on this device.',

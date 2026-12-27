@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'build.dart';
+import 'files.dart';
 import 'github.dart';
 import 'main.dart';
 import 'shell.dart';
@@ -103,6 +103,19 @@ class _ReposState extends State<ReposScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Projects')),
+        floatingActionButton: FloatingActionButton.extended(
+          icon: const Icon(Icons.add),
+          label: const Text('New project'),
+          onPressed: () async {
+            final r = await newProject(context, widget.gh);
+            if (r == null || !context.mounted) return;
+            setState(() {
+              repos = widget.gh.repos();
+            });
+            Navigator.push(
+                context, MaterialPageRoute(builder: (_) => FilesScreen(widget.gh, r)));
+          },
+        ),
         body: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -135,11 +148,12 @@ class _ReposState extends State<ReposScreen> {
                       const Text('No repos found. Push a Flutter project to GitHub, then pull down.',
                           style: soft),
                     for (final r in list)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                      // Card gives each tile its own Material, so colour scrolls under the search bar.
+                      Card(
+                        color: panel,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        clipBehavior: Clip.antiAlias,
                         child: ListTile(
-                          tileColor: panel,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           leading: const Icon(Icons.folder_rounded, color: sky),
                           title: Text(r['name']),
                           subtitle: Text(
@@ -147,7 +161,7 @@ class _ReposState extends State<ReposScreen> {
                               style: soft),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.push(context,
-                              MaterialPageRoute(builder: (_) => BuildScreen(widget.gh, r))),
+                              MaterialPageRoute(builder: (_) => FilesScreen(widget.gh, r))),
                         ),
                       ),
                   ]),

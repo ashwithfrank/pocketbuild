@@ -156,6 +156,45 @@ class GitHub {
     return d['content']['sha'];
   }
 
+  /// One atomic commit. It fails, rather than overwrites, if the branch moved.
+  Future<void> commitTree(String repo, String branch, String message, List entries,
+      [Map<String, String> expected = const {}]) async {
+    final ref = 'heads/${_enc(branch)}';
+    final head = (await _api('GET', '/repos/$repo/git/ref/$ref'))['object']['sha'];
+    final base = (await _api('GET', '/repos/$repo/git/commits/$head'))['tree']['sha'];
+    if (expected.isNotEmpty) {
+      final now = {for (final f in await tree(repo, base)) f['path']: f['sha']};
+      for (final x in expected.entries) {
+        if (now[x.key] != x.value) {
+          throw ApiError(409, '${x.key} changed on GitHub. Open it and discard or copy your draft.');
+        }
+      }
+    }
+    final t = await _api('POST', '/repos/$repo/git/trees', {'base_tree': base, 'tree': entries});
+    final c = await _api('POST', '/repos/$repo/git/commits',
+        {'message': message, 'tree': t['sha'], 'parents': [head]});
+    await _api('PATCH', '/repos/$repo/git/refs/$ref', {'sha': c['sha']});
+  }
+
+  Future<Map> createRepo(String name, bool private) async => await _api(
+      'POST', '/user/repos', {'name': name, 'private': private, 'auto_init': true});
+
+  Future<void> saveRaw(String repo, String path, String branch, File to) async {
+    final client = http.Client();
+    try {
+      final q = http.Request(
+          'GET',
+          Uri.parse(
+              'https://api.github.com/repos/$repo/contents/${_enc(path)}?ref=${Uri.encodeQueryComponent(branch)}'))
+        ..headers.addAll({..._headers, 'Accept': 'application/vnd.github.raw+json'});
+      final r = await client.send(q);
+      if (r.statusCode != 200) throw ApiError(r.statusCode, 'Could not open file (${r.statusCode})');
+      await r.stream.pipe(to.openWrite());
+    } finally {
+      client.close();
+    }
+  }
+
   Future<List> repos() async =>
       await _api('GET', '/user/repos?sort=updated&per_page=100');
 

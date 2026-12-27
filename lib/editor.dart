@@ -8,66 +8,11 @@ import 'main.dart';
 import 'screens.dart';
 import 'settings.dart';
 
+/// Bumped whenever a draft is written or removed.
+final draftsChanged = ValueNotifier(0);
+
 Future<File> draftFile(String repo, String branch, String path) async => File(
     '${(await getApplicationSupportDirectory()).path}/drafts/$repo/${Uri.encodeComponent(branch)}/$path.json');
-
-class FilesScreen extends StatefulWidget {
-  const FilesScreen(this.gh, this.repo, this.branch, {this.dir = '', this.all, super.key});
-  final GitHub gh;
-  final String repo, branch, dir;
-  final List? all;
-  @override
-  State<FilesScreen> createState() => _FilesState();
-}
-
-class _FilesState extends State<FilesScreen> {
-  late final Future<List> files = widget.all != null
-      ? Future.value(widget.all)
-      : widget.gh.tree(widget.repo, widget.branch);
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.dir.isEmpty ? 'Files' : widget.dir)),
-        body: FutureBuilder<List>(
-          future: files,
-          builder: (_, s) {
-            if (s.hasError) return Center(child: Text('${s.error}', style: soft));
-            if (!s.hasData) return const Center(child: CircularProgressIndicator());
-            final prefix = widget.dir.isEmpty ? '' : '${widget.dir}/';
-            final folders = <String>{}, names = <String>[];
-            for (final e in s.data!) {
-              final String p = e['path'];
-              if (!p.startsWith(prefix)) continue;
-              final rest = p.substring(prefix.length).split('/');
-              rest.length > 1 ? folders.add(rest.first) : names.add(rest.first);
-            }
-            return ListView(children: [
-              for (final d in folders)
-                ListTile(
-                  leading: const Icon(Icons.folder, color: sky),
-                  title: Text(d),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => FilesScreen(widget.gh, widget.repo, widget.branch,
-                              dir: '$prefix$d', all: s.data))),
-                ),
-              for (final n in names)
-                ListTile(
-                  leading: Icon(n.endsWith('.dart') ? Icons.code : Icons.description_outlined,
-                      color: n.endsWith('.dart') ? amber : muted),
-                  title: Text(n),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => EditorScreen(
-                              widget.gh, widget.repo, widget.branch, '$prefix$n'))),
-                ),
-            ]);
-          },
-        ),
-      );
-}
 
 class CodeController extends TextEditingController {
   bool dart = false;
@@ -152,8 +97,9 @@ class _EditorState extends State<EditorScreen> {
       if (await d.exists()) await d.delete();
     } else {
       await d.parent.create(recursive: true);
-      await d.writeAsString(jsonEncode({'sha': base, 'text': text}));
+      await d.writeAsString(jsonEncode({'sha': base, 'text': text, 'crlf': crlf}));
     }
+    draftsChanged.value++;
   }
 
   @override
