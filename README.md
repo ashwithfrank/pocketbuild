@@ -1,4 +1,4 @@
-# PocketBuild v1.0.0
+# PocketBuild v1.1.0
 
 ## Setup
 1. GitHub > Settings > Developer settings > OAuth Apps > New. Any homepage and callback URL.
@@ -22,5 +22,5 @@ Allow "install unknown apps" when Android asks.
 
 ## Known limits
 - Builds are debug APKs. If Android says the signature conflicts, uninstall the old app first.
-- Leaving the build screen stops tracking (the build still runs on GitHub).
-- If you delete or edit the workflow file, the app will not overwrite an existing one.
+- New builds keep their APK on GitHub for 5 days.
+- An existing workflow is only changed to raise the old 1-day APK retention.

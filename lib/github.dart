@@ -42,7 +42,7 @@ jobs:
         with:
           name: apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 1
+          retention-days: 5
 ''';
 
 class ApiError implements Exception {
@@ -127,15 +127,24 @@ class GitHub {
       await _api('GET', '/user/repos?sort=updated&per_page=100');
 
   Future<void> addWorkflow(String repo) async {
+    final path = '/repos/$repo/contents/$_workflow';
+    String content = _yaml;
+    String? sha;
     try {
-      await _api('GET', '/repos/$repo/contents/$_workflow');
+      final f = await _api('GET', path);
+      final old = utf8.decode(base64Decode((f['content'] as String).replaceAll('\n', '')));
+      if (!RegExp(r'retention-days: 1\b').hasMatch(old)) return;
+      // Upgrade the v1.0.0 retention only, keeping any other edits.
+      content = old.replaceFirst(RegExp(r'retention-days: 1\b'), 'retention-days: 5');
+      sha = f['sha'];
     } on ApiError catch (e) {
       if (e.code != 404) rethrow;
-      await _api('PUT', '/repos/$repo/contents/$_workflow', {
-        'message': 'Add PocketBuild workflow',
-        'content': base64Encode(utf8.encode(_yaml)),
-      });
     }
+    await _api('PUT', path, {
+      'message': 'Update PocketBuild workflow',
+      'content': base64Encode(utf8.encode(content)),
+      if (sha != null) 'sha': sha,
+    });
   }
 
   /// Starts a build and returns the request id used to find its run.
@@ -156,30 +165,77 @@ class GitHub {
     }
   }
 
-  Future<Map?> findRun(String repo, String id) async {
-    final d = await _api('GET',
-        '/repos/$repo/actions/workflows/pocketbuild.yml/runs?event=workflow_dispatch&per_page=10');
-    for (final run in d['workflow_runs']) {
-      if (run['display_title'] == 'PocketBuild $id') return run;
+  Future<List> history(String repo) async {
+    try {
+      final d = await _api('GET',
+          '/repos/$repo/actions/workflows/pocketbuild.yml/runs?event=workflow_dispatch&per_page=20');
+      return d['workflow_runs'];
+    } on ApiError catch (e) {
+      if (e.code == 404) return [];
+      rethrow;
     }
-    return null;
   }
 
-  Future<String> downloadApk(String repo, int runId) async {
-    final d = await _api('GET', '/repos/$repo/actions/runs/$runId/artifacts');
-    if ((d['artifacts'] as List).isEmpty) throw ApiError(0, 'No APK found. It may have expired.');
-    // Follow the redirect by hand so the token is not sent to file storage.
-    final q = http.Request('GET', Uri.parse(d['artifacts'][0]['archive_download_url']))
+  /// Follows GitHub's redirect by hand so the token is not sent to file storage.
+  Future<http.StreamedResponse> _file(String url, http.Client client) async {
+    final q = http.Request('GET', Uri.parse(url))
       ..headers.addAll(_headers)
       ..followRedirects = false;
-    final first = await q.send();
+    final first = await client.send(q);
     final location = first.headers['location'];
-    if (location == null) throw ApiError(first.statusCode, 'Download failed (${first.statusCode})');
-    final zip = await http.get(Uri.parse(location));
-    if (zip.statusCode != 200) throw ApiError(zip.statusCode, 'Download failed (${zip.statusCode})');
-    final apk = ZipDecoder().decodeBytes(zip.bodyBytes).files.firstWhere((f) => f.name.endsWith('.apk'));
-    final file = File('${(await getTemporaryDirectory()).path}/build-$runId.apk');
-    await file.writeAsBytes(apk.content as List<int>);
-    return file.path;
+    if (location == null) throw ApiError(first.statusCode, 'Not available (${first.statusCode})');
+    final r = await client.send(http.Request('GET', Uri.parse(location)));
+    if (r.statusCode != 200) throw ApiError(r.statusCode, 'Download failed (${r.statusCode})');
+    return r;
+  }
+
+  Future<List> jobs(String repo, int runId) async =>
+      (await _api('GET', '/repos/$repo/actions/runs/$runId/jobs'))['jobs'];
+
+  Future<String> log(String repo, int jobId) async {
+    final client = http.Client();
+    try {
+      final r = await _file('https://api.github.com/repos/$repo/actions/jobs/$jobId/logs', client);
+      return utf8.decode(await r.stream.toBytes(), allowMalformed: true);
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<File> apkFile(int runId) async =>
+      File('${(await getTemporaryDirectory()).path}/build-$runId.apk');
+
+  Future<void> downloadApk(
+      String repo, int runId, http.Client client, void Function(double?) progress) async {
+    final d = await _api('GET', '/repos/$repo/actions/runs/$runId/artifacts');
+    final list = d['artifacts'] as List;
+    if (list.isEmpty || list[0]['expired'] == true) {
+      throw ApiError(0, 'This APK has expired on GitHub. Build again.');
+    }
+    final r = await _file(list[0]['archive_download_url'], client);
+    final total = r.contentLength;
+    final file = await apkFile(runId);
+    final zip = File('${file.path}.zip');
+    final sink = zip.openWrite();
+    var got = 0;
+    try {
+      await for (final chunk in r.stream) {
+        sink.add(chunk);
+        got += chunk.length;
+        progress(total == null || total == 0 ? null : got / total);
+      }
+      await sink.close();
+      progress(null);
+      final apk = ZipDecoder()
+          .decodeBytes(await zip.readAsBytes())
+          .files
+          .firstWhere((f) => f.name.endsWith('.apk'));
+      final part = File('${file.path}.part');
+      await part.writeAsBytes(apk.content as List<int>);
+      await part.rename(file.path);
+    } finally {
+      await sink.close();
+      if (await zip.exists()) await zip.delete();
+    }
   }
 }
