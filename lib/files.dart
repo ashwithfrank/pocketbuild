@@ -17,8 +17,8 @@ Future<String?> ask(BuildContext context, String title, [String value = '']) {
       title: Text(title),
       content: TextField(controller: c, autofocus: true, autocorrect: false),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: Text('OK')),
       ],
     ),
   );
@@ -41,7 +41,7 @@ Future<Map?> newProject(BuildContext context, GitHub gh) async {
       'pubspec.yaml':
           'name: $name\npublish_to: none\nversion: 1.0.0+1\nenvironment:\n  sdk: ">=3.4.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true\n',
       'lib/main.dart':
-          "import 'package:flutter/material.dart';\n\nvoid main() => runApp(const MaterialApp(\n      home: Scaffold(body: Center(child: Text('Hello from $name'))),\n    ));\n",
+          "import 'package:flutter/material.dart';\n\nvoid main() => runApp(MaterialApp(\n      home: Scaffold(body: Center(child: Text('Hello from $name'))),\n    ));\n",
       '.gitignore': '.dart_tool/\nbuild/\n',
     };
     await gh.commitTree(r['full_name'], r['default_branch'], 'Add Flutter starter', [
@@ -210,11 +210,11 @@ class _FilesState extends State<FilesScreen> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-              leading: const Icon(Icons.edit),
+              leading: Icon(Icons.edit),
               title: Text('Rename $name'),
               onTap: () => Navigator.pop(c, 'r')),
           ListTile(
-              leading: const Icon(Icons.delete, color: coral),
+              leading: Icon(Icons.delete, color: coral),
               title: Text('Delete $name'),
               onTap: () => Navigator.pop(c, 'd')),
         ]),
@@ -235,10 +235,10 @@ class _FilesState extends State<FilesScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: Text('Delete $name?'),
-          content: const Text('This is committed to GitHub right away.'),
+          content: Text('This is committed to GitHub right away.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete')),
           ],
         ),
       );
@@ -246,17 +246,24 @@ class _FilesState extends State<FilesScreen> {
     }
   }
 
-  Widget small(String label, VoidCallback? onTap) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: FilledButton.tonal(
-          style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              textStyle: const TextStyle(fontSize: 13)),
-          onPressed: onTap,
-          child: Text(label),
-        ),
-      );
+  Future<void> addSheet() async {
+    final folder = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: Icon(Icons.note_add),
+              title: Text('New file'),
+              onTap: () => Navigator.pop(c, false)),
+          ListTile(
+              leading: Icon(Icons.create_new_folder),
+              title: Text('New folder'),
+              onTap: () => Navigator.pop(c, true)),
+        ]),
+      ),
+    );
+    if (folder != null && mounted) await create(folder);
+  }
 
   Future<void> openFile(String path) async {
     final page = isMedia(path)
@@ -288,42 +295,42 @@ class _FilesState extends State<FilesScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(dir.isEmpty ? widget.repo['name'] : dir.split('/').last,
-              style: const TextStyle(fontSize: 18)),
+              style: TextStyle(fontSize: 18)),
           actions: [
-            small('Build', () {
-              if (drafts.isNotEmpty) toast(context, 'Uncommitted drafts are not in the build.');
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => BuildScreen(widget.gh, widget.repo)));
-            }),
-            small(drafts.isEmpty ? 'Commit' : 'Commit (${drafts.length})',
-                drafts.isEmpty || busy || files == null ? null : commitAll),
+            IconButton(
+                tooltip: 'Build',
+                icon: Icon(Icons.rocket_launch),
+                onPressed: () {
+                  if (drafts.isNotEmpty) toast(context, 'Uncommitted drafts are not in the build.');
+                  Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => BuildScreen(widget.gh, widget.repo)));
+                }),
+            IconButton(
+                tooltip: 'Commit',
+                icon: Badge(
+                    isLabelVisible: drafts.isNotEmpty,
+                    label: Text('${drafts.length}'),
+                    child: Icon(Icons.cloud_upload)),
+                onPressed: drafts.isEmpty || busy || files == null ? null : commitAll),
           ],
         ),
         floatingActionButton: files == null || busy
             ? null
-            : PopupMenuButton<bool>(
-                onSelected: create,
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: false, child: Text('New file')),
-                  PopupMenuItem(value: true, child: Text('New folder')),
-                ],
-                child: const CircleAvatar(
-                    radius: 28, backgroundColor: sky, child: Icon(Icons.add, color: ink)),
-              ),
+            : FloatingActionButton(onPressed: addSheet, child: Icon(Icons.add)),
         body: Column(children: [
-          if (busy) const LinearProgressIndicator(),
+          if (busy) LinearProgressIndicator(),
           Expanded(
             child: files == null
                 ? Center(
                     child: error == null
-                        ? const CircularProgressIndicator()
+                        ? CircularProgressIndicator()
                         : Text(error!, style: soft))
                 : RefreshIndicator(
                     onRefresh: refresh,
-                    child: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+                    child: ListView(padding: EdgeInsets.only(bottom: 96), children: [
                       for (final d in folders)
                         ListTile(
-                          leading: const Icon(Icons.folder, color: sky),
+                          leading: Icon(Icons.folder, color: sky),
                           title: Text(d),
                           onTap: () => setState(() => dir = '$prefix$d'),
                           onLongPress: busy ? null : () => options(d),
@@ -335,7 +342,7 @@ class _FilesState extends State<FilesScreen> {
                               color: n.endsWith('.dart') ? amber : muted),
                           title: Text(n),
                           trailing: drafts.containsKey('$prefix$n')
-                              ? const Icon(Icons.circle, size: 10, color: amber)
+                              ? Icon(Icons.circle, size: 10, color: amber)
                               : null,
                           onTap: () => openFile('$prefix$n'),
                           onLongPress: busy ? null : () => options(n),

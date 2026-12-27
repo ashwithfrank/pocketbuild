@@ -52,10 +52,10 @@ class _LogState extends State<LogScreen> {
   Widget build(BuildContext context) {
     final bad = RegExp(r'##\[error\]|error:|FAILURE|What went wrong|Exception');
     return Scaffold(
-      appBar: AppBar(title: const Text('Build log'), actions: [
+      appBar: AppBar(title: Text('Build log'), actions: [
         IconButton(
             tooltip: 'Copy log',
-            icon: const Icon(Icons.copy),
+            icon: Icon(Icons.copy),
             onPressed: lines.isEmpty
                 ? null
                 : () => Clipboard.setData(ClipboardData(text: lines.join('\n')))),
@@ -63,7 +63,7 @@ class _LogState extends State<LogScreen> {
       body: RefreshIndicator(
         onRefresh: load,
         child: ListView.builder(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14),
           itemCount: 1 + lines.length,
           itemBuilder: (_, i) {
             if (i > 0) {
@@ -80,8 +80,8 @@ class _LogState extends State<LogScreen> {
                     '${s['conclusion'] == 'success' ? '✓' : s['conclusion'] == 'failure' ? '✗' : '•'}  ${s['name']}',
                     style: TextStyle(
                         height: 1.7,
-                        color: s['conclusion'] == 'failure' ? coral : Colors.white)),
-              const SizedBox(height: 12),
+                        color: s['conclusion'] == 'failure' ? coral : fg)),
+              SizedBox(height: 12),
               if (note != null) Text(note!, style: soft),
             ]);
           },

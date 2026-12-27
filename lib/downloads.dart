@@ -23,20 +23,19 @@ class _DownloadsState extends State<DownloadsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Downloads')),
+        appBar: AppBar(title: Text('Downloads')),
         body: FutureBuilder<List<File>>(
           future: files,
           builder: (_, s) {
             final list = s.data ?? [];
-            return ListView(padding: const EdgeInsets.all(16), children: [
+            return ListView(padding: EdgeInsets.all(16), children: [
               if (list.isEmpty)
-                const Text('No saved APKs. Download one from a project’s build history.',
+                Text('No saved APKs. Download one from a project’s build history.',
                     style: soft),
               for (final f in list)
-                Card(
-                  color: panel,
+                Brutal(
                   child: ListTile(
-                    leading: const Icon(Icons.android, color: mint),
+                    leading: Icon(Icons.android, color: mint),
                     title: Text(File('${f.path}.txt').existsSync()
                         ? File('${f.path}.txt').readAsStringSync()
                         : f.uri.pathSegments.last),
@@ -46,7 +45,7 @@ class _DownloadsState extends State<DownloadsScreen> {
                     onTap: () => OpenFilex.open(f.path),
                     trailing: IconButton(
                       tooltip: 'Delete',
-                      icon: const Icon(Icons.delete_outline),
+                      icon: Icon(Icons.delete_outline),
                       onPressed: () async {
                         await f.delete();
                         if (mounted) {

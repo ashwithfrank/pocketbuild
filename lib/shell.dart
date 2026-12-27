@@ -20,11 +20,11 @@ class _ShellState extends State<Shell> {
           if (!popped) setState(() => tab = 0);
         },
         child: Scaffold(
-          body: [ReposScreen(widget.gh), const DownloadsScreen(), SettingsScreen(widget.gh)][tab],
+          body: [ReposScreen(widget.gh), DownloadsScreen(), SettingsScreen(widget.gh)][tab],
           bottomNavigationBar: NavigationBar(
             selectedIndex: tab,
             onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: const [
+            destinations: [
               NavigationDestination(
                   icon: Icon(Icons.folder_outlined),
                   selectedIcon: Icon(Icons.folder),

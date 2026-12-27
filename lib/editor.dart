@@ -23,7 +23,7 @@ class CodeController extends TextEditingController {
   TextSpan buildTextSpan(
       {required BuildContext context, TextStyle? style, required bool withComposing}) {
     if (!dart || text.length > 30000) return TextSpan(style: style, text: text);
-    const colors = [muted, mint, sky, amber, coral];
+    final colors = [muted, mint, sky, amber, coral];
     final spans = <TextSpan>[];
     var last = 0;
     for (final m in _token.allMatches(text)) {
@@ -86,7 +86,7 @@ class _EditorState extends State<EditorScreen> {
 
   void changed() {
     timer?.cancel();
-    timer = Timer(const Duration(milliseconds: 600), saveDraft);
+    timer = Timer(Duration(milliseconds: 600), saveDraft);
     setState(() {});
   }
 
@@ -131,8 +131,8 @@ class _EditorState extends State<EditorScreen> {
         title: Text('Commit to ${widget.branch}'),
         content: TextField(controller: message, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Commit & push')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Commit & push')),
         ],
       ),
     );
@@ -149,7 +149,7 @@ class _EditorState extends State<EditorScreen> {
       await saveDraft();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Pushed. Build the project to try it.')));
+            SnackBar(content: Text('Pushed. Build the project to try it.')));
       }
     } catch (e) {
       error = '$e';
@@ -170,36 +170,36 @@ class _EditorState extends State<EditorScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: Text('${dirty ? '● ' : ''}${widget.path.split('/').last}',
-              style: const TextStyle(fontSize: 17)),
+              style: TextStyle(fontSize: 17)),
           actions: [
             ValueListenableBuilder(
               valueListenable: undo,
               builder: (_, v, __) => Row(children: [
                 IconButton(
-                    onPressed: v.canUndo ? undo.undo : null, icon: const Icon(Icons.undo)),
+                    onPressed: v.canUndo ? undo.undo : null, icon: Icon(Icons.undo)),
                 IconButton(
-                    onPressed: v.canRedo ? undo.redo : null, icon: const Icon(Icons.redo)),
+                    onPressed: v.canRedo ? undo.redo : null, icon: Icon(Icons.redo)),
               ]),
             ),
             IconButton(
                 tooltip: 'Discard draft',
                 onPressed: dirty ? discard : null,
-                icon: const Icon(Icons.restore)),
+                icon: Icon(Icons.restore)),
             IconButton(
                 tooltip: 'Commit and push',
                 onPressed: dirty && !committing ? commit : null,
-                icon: const Icon(Icons.cloud_upload)),
+                icon: Icon(Icons.cloud_upload)),
           ],
         ),
         body: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(child: CircularProgressIndicator())
             : SafeArea(
                 child: Column(children: [
-                  if (committing) const LinearProgressIndicator(),
+                  if (committing) LinearProgressIndicator(),
                   if (error != null)
                     Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Text(error!, style: const TextStyle(color: coral))),
+                        padding: EdgeInsets.all(10),
+                        child: Text(error!, style: TextStyle(color: coral))),
                   if (sha.isNotEmpty) ...[
                     Expanded(
                       child: TextField(
@@ -214,7 +214,7 @@ class _EditorState extends State<EditorScreen> {
                         textAlignVertical: TextAlignVertical.top,
                         style: TextStyle(
                             fontFamily: 'monospace', fontSize: fontSize.value, height: 1.45),
-                        decoration: const InputDecoration(filled: false, border: InputBorder.none,
+                        decoration: InputDecoration(filled: false, border: InputBorder.none,
                             contentPadding: EdgeInsets.all(12)),
                       ),
                     ),
@@ -222,7 +222,7 @@ class _EditorState extends State<EditorScreen> {
                       color: panel,
                       height: 48,
                       child: ListView(scrollDirection: Axis.horizontal, children: [
-                        TextButton(onPressed: () => insert('  '), child: const Text('Tab')),
+                        TextButton(onPressed: () => insert('  '), child: Text('Tab')),
                         for (final s in '{ } ( ) [ ] ; : , . = \' " < > ! ? _ \$ /'.split(' '))
                           TextButton(onPressed: () => insert(s), child: Text(s)),
                       ]),

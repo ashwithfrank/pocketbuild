@@ -61,8 +61,8 @@ class _MediaState extends State<MediaScreen> {
         if (v.value.size.height > 0)
           Flexible(child: AspectRatio(aspectRatio: v.value.aspectRatio, child: VideoPlayer(v)))
         else
-          const Icon(Icons.music_note, size: 96),
-        VideoProgressIndicator(v, allowScrubbing: true, padding: const EdgeInsets.all(20)),
+          Icon(Icons.music_note, size: 96),
+        VideoProgressIndicator(v, allowScrubbing: true, padding: EdgeInsets.all(20)),
         ValueListenableBuilder(
           valueListenable: v,
           builder: (_, s, __) => IconButton.filled(
@@ -90,8 +90,8 @@ class _MediaState extends State<MediaScreen> {
                             maxScale: 8,
                             child: Image.file(file!,
                                 errorBuilder: (_, __, ___) =>
-                                    const Text('Cannot show this image.', style: soft)))
-                        : const CircularProgressIndicator(),
+                                    Text('Cannot show this image.', style: soft)))
+                        : CircularProgressIndicator(),
           ),
         ),
       );

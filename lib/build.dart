@@ -92,7 +92,7 @@ class _BuildState extends State<BuildScreen> {
     var misses = 0, errors = 0;
     try {
       while (mounted) {
-        await Future.delayed(const Duration(seconds: 6));
+        await Future.delayed(Duration(seconds: 6));
         if (!mounted) return;
         try {
           await refresh();
@@ -162,8 +162,8 @@ class _BuildState extends State<BuildScreen> {
                 ? 'The build may not have started yet. Leaving could stop it.'
                 : 'It keeps running on GitHub. Open this repo again to follow it.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Stay')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Leave')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Stay')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Leave')),
         ],
       ),
     );
@@ -174,18 +174,18 @@ class _BuildState extends State<BuildScreen> {
     final done = step > i, now = step == i;
     final color = done ? mint : now ? (failed ? coral : amber) : muted;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: EdgeInsets.symmetric(vertical: 10),
       child: Row(children: [
         SizedBox(
           width: 24,
           height: 24,
           child: now && !failed
-              ? const CircularProgressIndicator(strokeWidth: 3, color: amber)
+              ? CircularProgressIndicator(strokeWidth: 3, color: amber)
               : Icon(done ? Icons.check_circle : now ? Icons.cancel : Icons.circle_outlined,
                   color: color),
         ),
-        const SizedBox(width: 16),
-        Text(steps[i], style: TextStyle(color: done || now ? Colors.white : muted)),
+        SizedBox(width: 16),
+        Text(steps[i], style: TextStyle(color: done || now ? fg : muted)),
       ]),
     );
   }
@@ -196,9 +196,8 @@ class _BuildState extends State<BuildScreen> {
     final done = r['status'] == 'completed';
     final when = DateTime.parse(r['created_at']).toLocal().toString().substring(0, 16);
     final busy = downloading == id;
-    return Card(
-      color: panel,
-      margin: const EdgeInsets.only(bottom: 10),
+    return Brutal(
+      
       child: Column(children: [
         ListTile(
           leading: Icon(!done ? Icons.schedule : ok ? Icons.check_circle : Icons.cancel,
@@ -216,10 +215,10 @@ class _BuildState extends State<BuildScreen> {
         ),
         if (busy)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: Column(children: [
               LinearProgressIndicator(value: progress),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               Text(progress == null ? 'Preparing APK…' : 'Downloading ${(progress! * 100).floor()}%',
                   style: soft),
             ]),
@@ -236,32 +235,35 @@ class _BuildState extends State<BuildScreen> {
         },
         child: Scaffold(
           appBar: AppBar(),
-          body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
+          body: ListView(padding: EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
             Text(widget.repo['name'], style: big),
             Text('Debug APK from ${widget.repo['default_branch']}', style: soft),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             if (step >= 0)
               Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)),
+                margin: EdgeInsets.only(bottom: 16),
+                padding: EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                    color: panel,
+                    border: Border.all(color: fg, width: 2.5),
+                    borderRadius: BorderRadius.circular(8)),
                 child: Column(children: [for (var i = 0; i < steps.length; i++) stepRow(i)]),
               ),
             if (error != null)
               Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(error!, style: const TextStyle(color: coral))),
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: Text(error!, style: TextStyle(color: coral))),
             FilledButton.icon(
                 onPressed: running || loading ? null : start,
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: Icon(Icons.play_arrow_rounded),
                 label: Text(running ? 'Building…' : 'Build APK')),
-            const SizedBox(height: 24),
-            const Text('History', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
+            SizedBox(height: 24),
+            Text('History', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            SizedBox(height: 12),
             if (loading)
-              const Center(child: CircularProgressIndicator())
+              Center(child: CircularProgressIndicator())
             else if (runs.isEmpty)
-              const Text('No builds yet. Tap Build APK to make the first one.', style: soft),
+              Text('No builds yet. Tap Build APK to make the first one.', style: soft),
             for (final r in runs) runTile(r),
           ]),
         ),

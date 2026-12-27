@@ -10,7 +10,7 @@ void open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalAppl
 void go(BuildContext c, Widget w) =>
     Navigator.pushReplacement(c, MaterialPageRoute(builder: (_) => w));
 const big = TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.8);
-const soft = TextStyle(color: muted, height: 1.5);
+TextStyle get soft => TextStyle(color: muted, height: 1.5);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen(this.gh, {super.key});
@@ -48,42 +48,42 @@ class _LoginState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(28), children: [
-            const SizedBox(height: 56),
+          child: ListView(padding: EdgeInsets.all(28), children: [
+            SizedBox(height: 56),
             Align(
                 alignment: Alignment.centerLeft,
                 child: Image.asset('assets/logo.png', width: 88)),
-            const SizedBox(height: 24),
-            const Text('Ship Flutter apps from your pocket', style: big),
-            const SizedBox(height: 12),
-            const Text('Pick a repo, tap build and install the APK. GitHub does the heavy lifting.',
+            SizedBox(height: 24),
+            Text('Ship Flutter apps from your pocket', style: big),
+            SizedBox(height: 12),
+            Text('Pick a repo, tap build and install the APK. GitHub does the heavy lifting.',
                 style: soft),
-            const SizedBox(height: 40),
+            SizedBox(height: 40),
             if (clientId.isEmpty)
-              const Text('Missing Client ID. Run with --dart-define=GITHUB_CLIENT_ID=your_id',
+              Text('Missing Client ID. Run with --dart-define=GITHUB_CLIENT_ID=your_id',
                   style: TextStyle(color: coral))
             else if (code == null)
               FilledButton(
                   onPressed: busy ? null : signIn,
                   child: Text(busy ? 'Contacting GitHub…' : 'Sign in with GitHub'))
             else ...[
-              const Text('Enter this code on GitHub', style: soft),
-              const SizedBox(height: 8),
+              Text('Enter this code on GitHub', style: soft),
+              SizedBox(height: 8),
               SelectableText(code!, style: big.copyWith(color: sky, letterSpacing: 4)),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               FilledButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: code!));
                     open('https://github.com/login/device');
                   },
-                  child: const Text('Copy code and open GitHub')),
-              const SizedBox(height: 16),
-              const LinearProgressIndicator(),
+                  child: Text('Copy code and open GitHub')),
+              SizedBox(height: 16),
+              LinearProgressIndicator(),
             ],
             if (error != null)
               Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text(error!, style: const TextStyle(color: coral))),
+                  padding: EdgeInsets.only(top: 16),
+                  child: Text(error!, style: TextStyle(color: coral))),
           ]),
         ),
       );
@@ -97,79 +97,80 @@ class ReposScreen extends StatefulWidget {
 }
 
 class _ReposState extends State<ReposScreen> {
-  late Future<List> repos = widget.gh.repos();
+  List? repos;
+  String? error;
   String query = '';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Projects')),
-        floatingActionButton: FloatingActionButton.extended(
-          icon: const Icon(Icons.add),
-          label: const Text('New project'),
-          onPressed: () async {
-            final r = await newProject(context, widget.gh);
-            if (r == null || !context.mounted) return;
-            setState(() {
-              repos = widget.gh.repos();
-            });
-            Navigator.push(
-                context, MaterialPageRoute(builder: (_) => FilesScreen(widget.gh, r)));
-          },
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  /// Shows the saved list first, then asks GitHub whether it changed.
+  Future<void> load() async {
+    final saved = await widget.gh.cachedRepos();
+    if (saved != null && mounted) setState(() => repos = saved);
+    try {
+      final fresh = await widget.gh.repos();
+      error = null;
+      repos = fresh;
+    } catch (e) {
+      error = '$e';
+    }
+    if (mounted) setState(() {});
+  }
+
+  void openRepo(Map r) => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => FilesScreen(widget.gh, r)));
+
+  @override
+  Widget build(BuildContext context) {
+    final list = (repos ?? [])
+        .where((r) => '${r['full_name']}'.toLowerCase().contains(query))
+        .toList();
+    return Scaffold(
+      appBar: AppBar(title: Text('Projects', style: TextStyle(fontWeight: FontWeight.w900))),
+      floatingActionButton: FloatingActionButton.extended(
+        icon: Icon(Icons.add),
+        label: Text('New project'),
+        onPressed: () async {
+          final r = await newProject(context, widget.gh);
+          if (r == null || !mounted) return;
+          load();
+          openRepo(r);
+        },
+      ),
+      body: Column(children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+              onChanged: (v) => setState(() => query = v.toLowerCase()),
+              decoration: InputDecoration(hintText: 'Search repos', prefixIcon: Icon(Icons.search))),
         ),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
-                onChanged: (v) => setState(() => query = v.toLowerCase()),
-                decoration: const InputDecoration(
-                    hintText: 'Search repos', prefixIcon: Icon(Icons.search))),
-          ),
-          Expanded(
-            child: FutureBuilder<List>(
-              future: repos,
-              builder: (context, s) {
-                if (s.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final list = (s.data ?? [])
-                    .where((r) => '${r['full_name']}'.toLowerCase().contains(query))
-                    .toList();
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    setState(() {
-                      repos = widget.gh.repos();
-                    });
-                    await repos;
-                  },
-                  child: ListView(padding: const EdgeInsets.all(16), children: [
-                    if (s.hasError)
-                      Text('${s.error}\nPull down to retry.', style: soft)
-                    else if (list.isEmpty)
-                      const Text('No repos found. Push a Flutter project to GitHub, then pull down.',
-                          style: soft),
+        Expanded(
+          child: repos == null && error == null
+              ? Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+                    if (error != null) Text('$error\nPull down to retry.', style: soft),
+                    if (repos != null && list.isEmpty) Text('No repos found.', style: soft),
                     for (final r in list)
-                      // Card gives each tile its own Material, so colour scrolls under the search bar.
-                      Card(
-                        color: panel,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        clipBehavior: Clip.antiAlias,
+                      Brutal(
                         child: ListTile(
-                          leading: const Icon(Icons.folder_rounded, color: sky),
-                          title: Text(r['name']),
+                          leading: Icon(r['private'] ? Icons.lock : Icons.folder, color: sky),
+                          title: Text(r['name'], style: TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text(
                               '${r['private'] ? 'Private' : 'Public'} · ${r['language'] ?? 'Other'} · ${'${r['updated_at']}'.split('T').first}',
                               style: soft),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.push(context,
-                              MaterialPageRoute(builder: (_) => FilesScreen(widget.gh, r))),
+                          onTap: () => openRepo(r),
                         ),
                       ),
                   ]),
-                );
-              },
-            ),
-          ),
-        ]),
-      );
+                ),
+        ),
+      ]),
+    );
+  }
 }
-

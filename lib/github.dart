@@ -60,6 +60,8 @@ class GitHub {
   Future<void> signOut() async {
     token = null;
     await _store.delete(key: 'token');
+    final cache = await _cache;
+    if (await cache.exists()) await cache.delete();
   }
 
   Future<Map<String, dynamic>> _form(String url, Map<String, String> body) async {
@@ -195,8 +197,33 @@ class GitHub {
     }
   }
 
-  Future<List> repos() async =>
-      await _api('GET', '/user/repos?sort=updated&per_page=100');
+  Future<File> get _cache async =>
+      File('${(await getApplicationSupportDirectory()).path}/repos.json');
+
+  Future<List?> cachedRepos() async {
+    try {
+      return jsonDecode(await (await _cache).readAsString())['repos'];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Sends the saved ETag: GitHub answers 304 with no body if nothing changed.
+  Future<List> repos() async {
+    final file = await _cache;
+    Map? old;
+    try {
+      old = jsonDecode(await file.readAsString());
+    } catch (_) {}
+    final r = await http.get(
+        Uri.parse('https://api.github.com/user/repos?sort=updated&per_page=100'),
+        headers: {..._headers, if (old?['etag'] != null) 'If-None-Match': old!['etag']});
+    if (r.statusCode == 304) return old!['repos'];
+    if (r.statusCode != 200) throw ApiError(r.statusCode, 'Could not load repos (${r.statusCode})');
+    final list = jsonDecode(r.body) as List;
+    await file.writeAsString(jsonEncode({'etag': r.headers['etag'], 'repos': list}));
+    return list;
+  }
 
   Future<void> addWorkflow(String repo) async {
     final path = '/repos/$repo/contents/$_workflow';
@@ -232,7 +259,7 @@ class GitHub {
       } on ApiError catch (e) {
         // A new workflow takes a few seconds to register.
         if (i >= 5 || (e.code != 404 && e.code != 422)) rethrow;
-        await Future.delayed(const Duration(seconds: 4));
+        await Future.delayed(Duration(seconds: 4));
       }
     }
   }

@@ -2,7 +2,7 @@
 
 Edit and build Flutter apps from your Android phone. Builds run on GitHub Actions in your own account, so the phone needs no Flutter SDK.
 
-**Current version:** 1.3.0
+**Current version:** 1.4.0
 
 ## Features
 - Sign in with GitHub (device flow) and browse your repos
@@ -10,6 +10,8 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 - One-tap debug APK builds with live progress
 - Build history, logs, download progress and re-download
 - Downloads, Settings and About screens
+- Neo-brutalist UI with light, dark and system themes
+- Repo list saved on the device and refreshed when it changes
 - New project from a starter template
 - Add, rename and delete files and folders
 - Commit all drafts at once
@@ -48,6 +50,7 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 - New project names use lowercase letters, numbers and underscores.
 
 ## Releases
+- **1.4.0:** neo-brutalist UI, light/dark/system themes, bottom sheets, icon actions, saved repo list
 - **1.3.0:** file management, new projects, commit all, media viewer, scroll fix
 - **1.2.0:** code editor, bottom navigation, Downloads, Settings and About
 - **1.1.0:** history, logs, download progress, leave warning, new icon

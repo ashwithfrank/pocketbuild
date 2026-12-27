@@ -23,9 +23,9 @@ class _SettingsState extends State<SettingsScreen> {
   Future<void> signOut() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(title: const Text('Sign out?'), actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out')),
+      builder: (c) => AlertDialog(title: Text('Sign out?'), actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Sign out')),
       ]),
     );
     if (yes != true) return;
@@ -35,20 +35,32 @@ class _SettingsState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        appBar: AppBar(title: Text('Settings')),
+        body: ListView(padding: EdgeInsets.all(16), children: [
           FutureBuilder<Map>(
             future: user,
             builder: (_, s) => ListTile(
               leading: CircleAvatar(
                   foregroundImage:
                       s.hasData ? NetworkImage(s.data!['avatar_url']) : null,
-                  child: const Icon(Icons.person)),
+                  child: Icon(Icons.person)),
               title: Text(s.data?['login'] ?? 'GitHub account'),
-              subtitle: const Text('Signed in with GitHub', style: soft),
+              subtitle: Text('Signed in with GitHub', style: soft),
             ),
           ),
-          const Divider(),
+          Divider(),
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: SegmentedButton<ThemeMode>(
+              segments: [
+                ButtonSegment(value: ThemeMode.system, label: Text('System')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+              ],
+              selected: {themeMode.value},
+              onSelectionChanged: (s) => setTheme(s.first),
+            ),
+          ),
           ValueListenableBuilder<double>(
             valueListenable: fontSize,
             builder: (_, v, __) => ListTile(
@@ -63,27 +75,27 @@ class _SettingsState extends State<SettingsScreen> {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.cleaning_services_outlined),
-            title: const Text('Delete downloaded APKs'),
+            leading: Icon(Icons.cleaning_services_outlined),
+            title: Text('Delete downloaded APKs'),
             onTap: () async {
               for (final f in await savedApks()) {
                 await f.delete();
               }
               if (context.mounted) {
                 ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Downloads cleared')));
+                    .showSnackBar(SnackBar(content: Text('Downloads cleared')));
               }
             },
           ),
           ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('About PocketBuild'),
+            leading: Icon(Icons.info_outline),
+            title: Text('About PocketBuild'),
             onTap: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+                context, MaterialPageRoute(builder: (_) => AboutScreen())),
           ),
           ListTile(
-              leading: const Icon(Icons.logout, color: coral),
-              title: const Text('Sign out'),
+              leading: Icon(Icons.logout, color: coral),
+              title: Text('Sign out'),
               onTap: signOut),
         ]),
       );
@@ -93,22 +105,22 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('About')),
-        body: ListView(padding: const EdgeInsets.all(28), children: [
+        appBar: AppBar(title: Text('About')),
+        body: ListView(padding: EdgeInsets.all(28), children: [
           Center(child: Image.asset('assets/logo.png', width: 120)),
-          const Text('PocketBuild', textAlign: TextAlign.center, style: big),
-          const Text('Version 1.3.0', textAlign: TextAlign.center, style: soft),
-          const SizedBox(height: 24),
-          const Text(
+          Text('PocketBuild', textAlign: TextAlign.center, style: big),
+          Text('Version 1.4.0', textAlign: TextAlign.center, style: soft),
+          SizedBox(height: 24),
+          Text(
               'Edit and build Flutter apps from your phone. Builds run in your own GitHub Actions.\n\nPocketBuild has no server of its own. Your sign-in token is kept in secure storage on this device.',
               style: soft),
-          const SizedBox(height: 24),
+          SizedBox(height: 24),
           OutlinedButton(
               onPressed: () => open('https://ashwithfrank.github.io'),
-              child: const Text('Developer website')),
+              child: Text('Developer website')),
           TextButton(
               onPressed: () => showLicensePage(context: context, applicationName: 'PocketBuild'),
-              child: const Text('Open source licences')),
+              child: Text('Open source licences')),
         ]),
       );
 }
