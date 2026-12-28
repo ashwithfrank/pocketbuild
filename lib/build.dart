@@ -72,6 +72,24 @@ class _BuildState extends State<BuildScreen> {
       });
 
   Future<void> start() async {
+    final mode = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: Icon(Icons.rocket_launch),
+              title: Text('Release'),
+              subtitle: Text('Smaller and faster to install. Test signing key.'),
+              onTap: () => Navigator.pop(c, 'release')),
+          ListTile(
+              leading: Icon(Icons.bug_report),
+              title: Text('Debug'),
+              subtitle: Text('Larger, for troubleshooting'),
+              onTap: () => Navigator.pop(c, 'debug')),
+        ]),
+      ),
+    );
+    if (mode == null || !mounted) return;
     update(() {
       step = 0;
       failed = false;
@@ -80,7 +98,7 @@ class _BuildState extends State<BuildScreen> {
     try {
       await widget.gh.addWorkflow(name);
       update(() => step = 1);
-      final id = await widget.gh.dispatch(name, widget.repo['default_branch']);
+      final id = await widget.gh.dispatch(name, widget.repo['default_branch'], mode);
       update(() => step = 2);
       await watch((r) => r['display_title'] == 'PocketBuild $id');
     } catch (e) {
@@ -202,7 +220,8 @@ class _BuildState extends State<BuildScreen> {
         ListTile(
           leading: Icon(!done ? Icons.schedule : ok ? Icons.check_circle : Icons.cancel,
               color: !done ? amber : ok ? mint : coral),
-          title: Text('Build #${r['run_number']}'),
+          title: Text(
+              'Build #${r['run_number']} · ${'${r['display_title']}'.endsWith('-release') ? 'Release' : 'Debug'}'),
           subtitle: Text('$when\nTap for log', style: soft),
           onTap: () => Navigator.push(
               context, MaterialPageRoute(builder: (_) => LogScreen(widget.gh, name, id))),
@@ -237,7 +256,7 @@ class _BuildState extends State<BuildScreen> {
           appBar: AppBar(),
           body: ListView(padding: EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
             Text(widget.repo['name'], style: big),
-            Text('Debug APK from ${widget.repo['default_branch']}', style: soft),
+            Text('APK from ${widget.repo['default_branch']}', style: soft),
             SizedBox(height: 16),
             if (step >= 0)
               Container(

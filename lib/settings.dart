@@ -37,7 +37,7 @@ Widget _section(int i, String title, List<Widget> children) => Appear(
           padding: const EdgeInsets.fromLTRB(4, 8, 0, 8),
           child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
         ),
-        Brutal(child: Column(children: children)),
+        Brutal(tappable: false, child: Column(children: children)),
       ]),
     );
 
@@ -80,6 +80,7 @@ class _SettingsState extends State<SettingsScreen> {
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Appear(
             child: Brutal(
+              tappable: false,
               child: FutureBuilder<Map>(
                 future: user,
                 builder: (_, s) => ListTile(

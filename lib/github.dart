@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,38 +11,55 @@ const _store = FlutterSecureStorage();
 const _workflow = '.github/workflows/pocketbuild.yml';
 
 const _yaml = r'''
+# pocketbuild:2
 name: PocketBuild
 run-name: PocketBuild ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
-      request_id:
-        required: true
+      request_id: {required: true}
+      mode: {type: choice, options: [debug, release], default: debug}
+      target: {type: choice, options: [android-arm64, android-arm, android-x64], default: android-arm64}
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+        with: {distribution: temurin, java-version: 17}
       - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
+        with: {channel: stable, cache: true}
       - uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: pocketbuild-debug-key
-      - run: if [ ! -d android ]; then flutter create --platforms android .; fi
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('pubspec.yaml', 'android/**/*.gradle*') }}
+          restore-keys: gradle-
+      - name: Create android folder once
+        run: |
+          [ -d android ] && exit 0
+          flutter create --platforms android --project-name "$(awk '/^name:/{print $2; exit}' pubspec.yaml)" .
+          APP_ID=$(grep '^APP_ID=' pocketbuild.env 2>/dev/null | cut -d= -f2- || true)
+          LABEL=$(grep '^APP_LABEL=' pocketbuild.env 2>/dev/null | cut -d= -f2- || true)
+          if [ -n "$APP_ID" ]; then sed -i -E "s/(applicationId *=? *)\"[^\"]*\"/\1\"$APP_ID\"/" android/app/build.gradle*; fi
+          if [ -n "$LABEL" ]; then sed -i "s/android:label=\"[^\"]*\"/android:label=\"$LABEL\"/" android/app/src/main/AndroidManifest.xml; fi
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add android
+          git commit -m "Add android folder" && git push || echo "::warning::Could not push android folder"
       - run: flutter pub get
-      - run: flutter build apk --debug
+      - run: flutter build apk --${{ inputs.mode }} --target-platform ${{ inputs.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-${{ inputs.mode }}.apk
           retention-days: 5
 ''';
 
@@ -227,33 +245,35 @@ class GitHub {
 
   Future<void> addWorkflow(String repo) async {
     final path = '/repos/$repo/contents/$_workflow';
-    String content = _yaml;
     String? sha;
     try {
       final f = await _api('GET', path);
       final old = utf8.decode(base64Decode((f['content'] as String).replaceAll('\n', '')));
-      if (!RegExp(r'retention-days: 1\b').hasMatch(old)) return;
-      // Upgrade the v1.0.0 retention only, keeping any other edits.
-      content = old.replaceFirst(RegExp(r'retention-days: 1\b'), 'retention-days: 5');
+      if (old.contains('# pocketbuild:2')) return;
       sha = f['sha'];
     } on ApiError catch (e) {
       if (e.code != 404) rethrow;
     }
     await _api('PUT', path, {
       'message': 'Update PocketBuild workflow',
-      'content': base64Encode(utf8.encode(content)),
+      'content': base64Encode(utf8.encode(_yaml)),
       if (sha != null) 'sha': sha,
     });
   }
 
   /// Starts a build and returns the request id used to find its run.
-  Future<String> dispatch(String repo, String branch) async {
-    final id = DateTime.now().millisecondsSinceEpoch.toString();
+  Future<String> dispatch(String repo, String branch, String mode) async {
+    final id = '${DateTime.now().millisecondsSinceEpoch}-$mode';
+    final target = Abi.current() == Abi.androidX64
+        ? 'android-x64'
+        : Abi.current() == Abi.androidArm
+            ? 'android-arm'
+            : 'android-arm64';
     for (var i = 0;; i++) {
       try {
         await _api('POST', '/repos/$repo/actions/workflows/pocketbuild.yml/dispatches', {
           'ref': branch,
-          'inputs': {'request_id': id},
+          'inputs': {'request_id': id, 'mode': mode, 'target': target},
         });
         return id;
       } on ApiError catch (e) {

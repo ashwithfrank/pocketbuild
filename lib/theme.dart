@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'anim.dart';
 
 const _store = FlutterSecureStorage();
 final themeMode = ValueNotifier(ThemeMode.system);
@@ -27,26 +26,68 @@ Future<void> setTheme(ThemeMode m) async {
   await _store.write(key: 'theme', value: m.name);
 }
 
-/// Thick border with a hard offset shadow.
-class Brutal extends StatelessWidget {
-  const Brutal({required this.child, this.margin = const EdgeInsets.only(bottom: 14), super.key});
+/// Thick border with a hard offset shadow. Tappable cards sink into the shadow.
+class Brutal extends StatefulWidget {
+  const Brutal(
+      {required this.child,
+      this.margin = const EdgeInsets.only(bottom: 14),
+      this.tappable = true,
+      super.key});
   final Widget child;
   final EdgeInsets margin;
+  final bool tappable;
   @override
-  Widget build(BuildContext context) => Press(child: Container(
-        margin: margin,
-        decoration: BoxDecoration(
-          color: panel,
-          border: Border.all(color: fg, width: 2.5),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [BoxShadow(color: dark ? pop : black, offset: const Offset(4, 4))],
+  State<Brutal> createState() => _BrutalState();
+}
+
+class _BrutalState extends State<Brutal> {
+  bool down = false;
+  Offset start = Offset.zero;
+  DateTime pressed = DateTime.now();
+
+  void press(bool v) {
+    if (widget.tappable && mounted && down != v) setState(() => down = v);
+  }
+
+  /// Holds the pressed look long enough to be seen on a quick tap.
+  Future<void> release() async {
+    final shown = DateTime.now().difference(pressed).inMilliseconds;
+    if (shown < 110) await Future.delayed(Duration(milliseconds: 110 - shown));
+    press(false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (e) {
+          start = e.position;
+          pressed = DateTime.now();
+          press(true);
+        },
+        onPointerMove: (e) {
+          if ((e.position - start).distance > 12) press(false); // scrolling
+        },
+        onPointerUp: (_) => release(),
+        onPointerCancel: (_) => press(false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.easeOut,
+          margin: widget.margin,
+          transform: Matrix4.translationValues(down ? 4 : 0, down ? 4 : 0, 0),
+          decoration: BoxDecoration(
+            color: panel,
+            border: Border.all(color: fg, width: 2.5),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(color: dark ? pop : black, offset: down ? Offset.zero : const Offset(4, 4))
+            ],
+          ),
+          child: Material(
+              type: MaterialType.transparency,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: BorderRadius.circular(6),
+              child: widget.child),
         ),
-        child: Material(
-            type: MaterialType.transparency,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(6),
-            child: child),
-      ));
+      );
 }
 
 ThemeData appTheme() {

@@ -17,25 +17,3 @@ class Appear extends StatelessWidget {
       );
 }
 
-/// Shrinks the child slightly while touched.
-class Press extends StatefulWidget {
-  const Press({required this.child, super.key});
-  final Widget child;
-  @override
-  State<Press> createState() => _PressState();
-}
-
-class _PressState extends State<Press> {
-  bool down = false;
-  void press(bool v) => setState(() => down = v);
-  @override
-  Widget build(BuildContext context) => Listener(
-        onPointerDown: (_) => press(true),
-        onPointerUp: (_) => press(false),
-        onPointerCancel: (_) => press(false),
-        child: AnimatedScale(
-            scale: down ? 0.97 : 1,
-            duration: const Duration(milliseconds: 90),
-            child: widget.child),
-      );
-}

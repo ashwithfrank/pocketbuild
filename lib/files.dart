@@ -28,20 +28,20 @@ void toast(BuildContext c, String m) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
 
 Future<Map?> newProject(BuildContext context, GitHub gh) async {
-  final name = await ask(context, 'Project name (for example my_app)');
-  if (name == null || !context.mounted) return null;
-  if (!RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(name)) {
-    toast(context, 'Use lowercase letters, numbers and _. Start with a letter.');
-    return null;
-  }
+  final form = await showModalBottomSheet<Map>(
+      context: context, isScrollControlled: true, builder: (_) => const ProjectForm());
+  if (form == null || !context.mounted) return null;
+  final String name = form['name'], id = form['id'], label = form['label'], about = form['about'];
   toast(context, 'Creating a private repo…');
   try {
-    final r = await gh.createRepo(name, true);
+    final r = await gh.createRepo(name, form['private']);
     final files = {
       'pubspec.yaml':
-          'name: $name\npublish_to: none\nversion: 1.0.0+1\nenvironment:\n  sdk: ">=3.4.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true\n',
+          'name: $name\n${about.isEmpty ? '' : 'description: ${jsonEncode(about)}\n'}publish_to: none\nversion: 1.0.0+1\nenvironment:\n  sdk: ">=3.4.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true\n',
       'lib/main.dart':
           "import 'package:flutter/material.dart';\n\nvoid main() => runApp(MaterialApp(\n      home: Scaffold(body: Center(child: Text('Hello from $name'))),\n    ));\n",
+      if (id.isNotEmpty || label.isNotEmpty)
+        'pocketbuild.env': 'APP_ID=$id\nAPP_LABEL=$label\n',
       '.gitignore': '.dart_tool/\nbuild/\n',
     };
     await gh.commitTree(r['full_name'], r['default_branch'], 'Add Flutter starter', [
@@ -354,4 +354,58 @@ class _FilesState extends State<FilesScreen> {
       ),
     );
   }
+}
+
+class ProjectForm extends StatefulWidget {
+  const ProjectForm({super.key});
+  @override
+  State<ProjectForm> createState() => _ProjectFormState();
+}
+
+class _ProjectFormState extends State<ProjectForm> {
+  final name = TextEditingController(), label = TextEditingController();
+  final id = TextEditingController(), about = TextEditingController();
+  bool private = true;
+  String? error;
+
+  Widget field(TextEditingController c, String hint) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextField(
+            controller: c, autocorrect: false, decoration: InputDecoration(labelText: hint)),
+      );
+
+  void submit() {
+    final n = name.text.trim(), i = id.text.trim(), l = label.text.trim();
+    String? bad;
+    if (!RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(n)) {
+      bad = 'Project name: lowercase letters, numbers and _.';
+    } else if (i.isNotEmpty && !RegExp(r'^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$').hasMatch(i)) {
+      bad = 'Package name should look like com.name.app';
+    } else if (!RegExp(r'^[A-Za-z0-9 _-]*$').hasMatch(l)) {
+      bad = 'App name: letters, numbers, spaces, - and _.';
+    }
+    if (bad != null) return setState(() => error = bad);
+    Navigator.pop(context,
+        {'name': n, 'id': i, 'label': l, 'about': about.text.trim(), 'private': private});
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            field(name, 'Project name'),
+            field(label, 'App name (optional)'),
+            field(id, 'Package name (optional)'),
+            field(about, 'Description (optional)'),
+            SwitchListTile(
+                title: const Text('Private repo'),
+                value: private,
+                onChanged: (v) => setState(() => private = v)),
+            if (error != null) Text(error!, style: TextStyle(color: coral)),
+            const SizedBox(height: 8),
+            FilledButton(onPressed: submit, child: const Text('Create project')),
+          ]),
+        ),
+      );
 }
