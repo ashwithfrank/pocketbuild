@@ -3,6 +3,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'anim.dart';
 import 'downloads.dart';
 import 'github.dart';
+import 'jobs.dart';
+import 'keys.dart';
 import 'main.dart';
 import 'screens.dart';
 import 'update.dart';
@@ -60,6 +62,7 @@ class _SettingsState extends State<SettingsScreen> {
       ]),
     );
     if (yes != true) return;
+    jobs.clear();
     await widget.gh.signOut();
     if (mounted) go(context, LoginScreen(widget.gh));
   }
@@ -131,6 +134,10 @@ class _SettingsState extends State<SettingsScreen> {
                     onChangeEnd: (n) => _store.write(key: 'font', value: '$n')),
               ),
             ),
+          ]),
+          _section(3, 'SIGNING', [
+            _row(Icons.key, pop, 'Signing key', 'Create, back up or restore', () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const KeyScreen()))),
           ]),
           _section(3, 'STORAGE', [
             _row(Icons.cleaning_services, const Color(0xFF6BF0A6), 'Delete downloaded APKs',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'github.dart';
+import 'jobs.dart';
 import 'screens.dart';
 import 'settings.dart';
 import 'shell.dart';
@@ -62,6 +63,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         title: 'PocketBuild',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
+        navigatorKey: navKey,
+        builder: (_, child) => Stack(children: [child!, JobCard(widget.gh)]),
         home: home);
   }
 }

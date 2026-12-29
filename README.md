@@ -8,6 +8,8 @@ Edit and build Flutter apps from your Android phone. Builds run on GitHub Action
 - Sign in with GitHub (device flow) and browse your repos
 - Code editor: file browser, Dart highlighting, undo and redo, symbol keys, auto-saved drafts, commit and push
 - Debug or release APK builds for your device, with live progress
+- Signing key: create, back up and restore; release builds are signed with it
+- Builds and downloads continue while you browse the app, with a status card
 - New-project form: app name, package name, description, private or public
 - Build history, logs, download progress and re-download
 - Downloads, Settings and About screens
@@ -53,7 +55,7 @@ The app checks the latest release of `ashwithfrank/pocketbuild`. To use another 
 - The first build adds `.github/workflows/pocketbuild.yml` to the default branch.
 - The app requests `repo` and `workflow` access, which covers all your repos.
 - APKs stay on GitHub for 5 days. Private repos use your Actions minutes and storage.
-- Release builds use a cached test key, not a Play Store key. GitHub drops unused caches after about a week, which changes the key.
+- Without a signing key, release builds use a cached test key. GitHub drops unused caches after about a week, which changes the key.
 - The first build commits the `android` folder to your repo.
 - PocketBuild replaces older versions of its workflow file, including hand edits.
 -  On a signature conflict, uninstall the older app first (this erases its data).
@@ -61,7 +63,7 @@ The app checks the latest release of `ashwithfrank/pocketbuild`. To use another 
 - New project names use lowercase letters, numbers and underscores.
 
 ## Releases
-- **1.5.0:** update checker, redesigned settings, bold titles, animations, press effect, debug/release builds, new-project form
+- **1.5.0:** update checker, redesigned settings, bold titles, animations, press effect, debug/release builds, new-project form, signing keys, background builds
 - **1.4.0:** neo-brutalist UI, light/dark/system themes, bottom sheets, icon actions, saved repo list
 - **1.3.0:** file management, new projects, commit all, media viewer, scroll fix
 - **1.2.0:** code editor, bottom navigation, Downloads, Settings and About

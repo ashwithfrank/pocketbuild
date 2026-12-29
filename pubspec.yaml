@@ -11,9 +11,11 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   url_launcher: ^6.3.0
   path_provider: ^2.1.4
-  archive: ^3.6.1
+  archive: 4.0.2
   open_filex: ^4.5.0
   video_player: ^2.9.2
+  basic_utils: ^5.8.2
+  pinenacl: ">=0.6.0 <0.8.0"
 flutter:
   uses-material-design: true
   assets:

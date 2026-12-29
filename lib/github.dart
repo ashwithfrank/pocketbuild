@@ -5,13 +5,14 @@ import 'package:archive/archive.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:pinenacl/x25519.dart';
 
 const clientId = String.fromEnvironment('GITHUB_CLIENT_ID');
 const _store = FlutterSecureStorage();
 const _workflow = '.github/workflows/pocketbuild.yml';
 
 const _yaml = r'''
-# pocketbuild:2
+# pocketbuild:3
 name: PocketBuild
 run-name: PocketBuild ${{ inputs.request_id }}
 on:
@@ -56,6 +57,16 @@ jobs:
           git commit -m "Add android folder" && git push || echo "::warning::Could not push android folder"
       - run: flutter pub get
       - run: flutter build apk --${{ inputs.mode }} --target-platform ${{ inputs.target }}
+      - name: Sign with your key
+        if: inputs.mode == 'release'
+        env:
+          KS: ${{ secrets.POCKETBUILD_KEYSTORE }}
+          KS_PASS: ${{ secrets.POCKETBUILD_KEY_PASSWORD }}
+        run: |
+          [ -z "$KS" ] && exit 0
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/key.p12"
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$SIGNER" sign --ks "$RUNNER_TEMP/key.p12" --ks-type pkcs12 --ks-key-alias upload --ks-pass env:KS_PASS --key-pass env:KS_PASS build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -243,13 +254,30 @@ class GitHub {
     return list;
   }
 
+  /// Copies the signing key, if there is one, into the repo's encrypted secrets.
+  Future<void> uploadKey(String repo) async {
+    final values = {
+      'POCKETBUILD_KEYSTORE': await _store.read(key: 'ks'),
+      'POCKETBUILD_KEY_PASSWORD': await _store.read(key: 'kspass'),
+    };
+    if (values.values.any((v) => v == null)) return;
+    final pub = await _api('GET', '/repos/$repo/actions/secrets/public-key');
+    final box = SealedBox(PublicKey(base64Decode(pub['key'])));
+    for (final e in values.entries) {
+      await _api('PUT', '/repos/$repo/actions/secrets/${e.key}', {
+        'encrypted_value': base64Encode(box.encrypt(utf8.encode(e.value!))),
+        'key_id': pub['key_id'],
+      });
+    }
+  }
+
   Future<void> addWorkflow(String repo) async {
     final path = '/repos/$repo/contents/$_workflow';
     String? sha;
     try {
       final f = await _api('GET', path);
       final old = utf8.decode(base64Decode((f['content'] as String).replaceAll('\n', '')));
-      if (old.contains('# pocketbuild:2')) return;
+      if (old.contains('# pocketbuild:3')) return;
       sha = f['sha'];
     } on ApiError catch (e) {
       if (e.code != 404) rethrow;
